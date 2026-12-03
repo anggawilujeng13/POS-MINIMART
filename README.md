@@ -1,6 +1,6 @@
 # Sistem POS Apotek
 
-Sistem Point of Sale (POS) untuk apotek dengan PHP PDO dan hak akses multi-role.
+Aplikasi Point of Sale (POS) Minimart berbasis PHP (PDO) dan MySQL dengan dukungan multi-role (Admin, Kasir, Gudang), tema dinamis, visualisasi grafik interaktif, serta UX modern.
 
 ## Fitur
 
