@@ -1,6 +1,26 @@
 # Sistem POS Apotek
 
 Aplikasi Point of Sale (POS) Minimart berbasis PHP (PDO) dan MySQL dengan dukungan multi-role (Admin, Kasir, Gudang), tema dinamis, visualisasi grafik interaktif, serta UX modern.
+<img width="1898" height="810" alt="Screenshot 2026-12-04 223646" src="https://github.com/user-attachments/assets/d2932cdb-7382-42c3-9d6d-1820fbafd47a" />
+
+### 📱 Fleksibilitas Tampilan Mobile
+
+Perbaikan tampilan agar nyaman digunakan di perangkat mobile:
+| Before | After |
+| :---: | :---: |
+| <img width="447" height="963" alt="Screenshot 2026-12-04 002618" src="https://github.com/user-attachments/assets/9b8a7225-be7e-4de0-9b56-28e5f4f030dc" /> | <img width="446" height="966" alt="Screenshot 2026-12-04 221544" src="https://github.com/user-attachments/assets/751f481d-aea5-4a18-b7c9-ff7cdb46dd9e" /> |
+| <img width="443" height="959" alt="Screenshot 2026-12-04 002710" src="https://github.com/user-attachments/assets/7ca5c4bd-8c1a-4bb5-95e3-4777e0a973cd" /> | <img width="441" height="961" alt="Screenshot 2026-12-04 233413" src="https://github.com/user-attachments/assets/cf06b493-fe1d-41d2-81fc-9c2dda922e0e" /> |
+
+
+- **Sidebar off-canvas** — menu samping tersembunyi di layar kecil dan dibuka lewat tombol toggle, lalu ditutup dengan tombol close, klik overlay, atau tombol `Esc`.
+- **Overlay & scroll lock** — latar gelap muncul saat sidebar terbuka dan scroll body dikunci agar konten tidak ikut bergeser.
+- **Top navigation adaptif** — padding dan ukuran judul disesuaikan, sementara detail info user disembunyikan pada layar kecil.
+- **Tabel responsif** — container tabel dapat di-scroll horizontal dengan dukungan momentum scrolling di perangkat sentuh, padding dan font diperkecil agar lebih ringkas.
+- **Grid dashboard & grafik** — grid kartu dan grafik otomatis menjadi satu kolom dengan tinggi grafik yang disesuaikan.
+- **Form & filter** — field form bertumpuk satu kolom dan filter mengisi lebar penuh pada layar kecil.
+- **Item pembelian** — layout baris item pembelian menyesuaikan dari beberapa kolom menjadi 1–2 kolom di layar sempit.
+- **Modal CRUD** — lebar modal mengikuti viewport, tinggi dibatasi, dan dapat ditutup dengan klik di luar area modal.
+- **Breakpoint** — dioptimalkan untuk `max-width: 768px` dan `max-width: 480px`.
 
 
 ## Fitur
@@ -140,20 +160,6 @@ pos_apotek/
 - Summary statistik
 - Export ke PDF (struk)
 - Real-time dashboard updates
-
-### 📱 Fleksibilitas Tampilan Mobile
-
-Perbaikan tampilan agar nyaman digunakan di perangkat mobile:
-
-- **Sidebar off-canvas** — menu samping tersembunyi di layar kecil dan dibuka lewat tombol toggle, lalu ditutup dengan tombol close, klik overlay, atau tombol `Esc`.
-- **Overlay & scroll lock** — latar gelap muncul saat sidebar terbuka dan scroll body dikunci agar konten tidak ikut bergeser.
-- **Top navigation adaptif** — padding dan ukuran judul disesuaikan, sementara detail info user disembunyikan pada layar kecil.
-- **Tabel responsif** — container tabel dapat di-scroll horizontal dengan dukungan momentum scrolling di perangkat sentuh, padding dan font diperkecil agar lebih ringkas.
-- **Grid dashboard & grafik** — grid kartu dan grafik otomatis menjadi satu kolom dengan tinggi grafik yang disesuaikan.
-- **Form & filter** — field form bertumpuk satu kolom dan filter mengisi lebar penuh pada layar kecil.
-- **Item pembelian** — layout baris item pembelian menyesuaikan dari beberapa kolom menjadi 1–2 kolom di layar sempit.
-- **Modal CRUD** — lebar modal mengikuti viewport, tinggi dibatasi, dan dapat ditutup dengan klik di luar area modal.
-- **Breakpoint** — dioptimalkan untuk `max-width: 768px` dan `max-width: 480px`.
 
 ## Cara Penggunaan
 
