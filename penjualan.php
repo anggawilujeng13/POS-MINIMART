@@ -131,7 +131,8 @@ $customer_stmt->execute();
             display: grid;
             grid-template-columns: 1fr 400px;
             gap: 20px;
-            height: calc(100vh - 120px);
+            align-items: start;
+            min-height: calc(100vh - 130px);
         }
         
         .product-section {
@@ -139,6 +140,7 @@ $customer_stmt->execute();
             border-radius: 10px;
             box-shadow: 0 2px 10px rgba(0,0,0,0.1);
             padding: 20px;
+            max-height: calc(100vh - 130px);
             overflow-y: auto;
         }
         
@@ -149,6 +151,10 @@ $customer_stmt->execute();
             padding: 20px;
             display: flex;
             flex-direction: column;
+            position: sticky;
+            top: 90px;
+            max-height: calc(100vh - 110px);
+            overflow-y: auto;
         }
         
         .search-box {
@@ -205,10 +211,11 @@ $customer_stmt->execute();
         }
         
         .cart-items {
-            flex: 1;
+            flex: 1 1 auto;
             overflow-y: auto;
-            margin-bottom: 20px;
-            max-height: calc(100vh - 500px);
+            margin-bottom: 15px;
+            min-height: 160px;
+            max-height: 320px;
             padding-right: 5px;
         }
         
@@ -479,6 +486,54 @@ $customer_stmt->execute();
             background: #bdc3c7;
             cursor: not-allowed;
         }
+
+        @media (max-width: 1100px) {
+            .pos-container {
+                grid-template-columns: 1fr 340px;
+            }
+        }
+
+        @media (max-width: 992px) {
+            .pos-container {
+                grid-template-columns: 1fr;
+                min-height: auto;
+            }
+
+            .product-section {
+                max-height: 55vh;
+            }
+
+            .cart-section {
+                position: static;
+                max-height: none;
+            }
+
+            .cart-items {
+                max-height: 340px;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .product-grid {
+                grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+                gap: 10px;
+            }
+
+            .product-section,
+            .cart-section {
+                padding: 15px;
+            }
+
+            .item-controls {
+                width: 100%;
+                align-items: stretch;
+                min-width: 0;
+            }
+
+            .diskon-input-group input {
+                width: 100%;
+            }
+        }
     </style>
 </head>
 <body>
@@ -492,7 +547,10 @@ $customer_stmt->execute();
         <main class="main-content">
             <!-- Top Navigation -->
             <header class="top-nav">
-                <h1>Point of Sale (POS)</h1>
+                <div class="top-nav-left">
+                    <button type="button" class="menu-toggle" onclick="toggleSidebar()" aria-label="Buka menu">&#9776;</button>
+                    <h1>Point of Sale (POS)</h1>
+                </div>
                 <div class="user-info">
                     <div class="user-avatar">
                         <?php echo strtoupper(substr($_SESSION['nama_lengkap'], 0, 1)); ?>

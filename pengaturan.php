@@ -64,7 +64,10 @@ $settings = $pengaturan->getAll();
         <main class="main-content">
             <!-- Top Navigation -->
             <header class="top-nav">
-                <h1>Pengaturan Aplikasi</h1>
+                <div class="top-nav-left">
+                    <button type="button" class="menu-toggle" onclick="toggleSidebar()" aria-label="Buka menu">&#9776;</button>
+                    <h1>Pengaturan Aplikasi</h1>
+                </div>
                 <div class="user-info">
                     <div class="user-avatar">
                         <?php echo strtoupper(substr($_SESSION['nama_lengkap'], 0, 1)); ?>

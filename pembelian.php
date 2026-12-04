@@ -101,6 +101,41 @@ $stmt = $pembelian->readAll();
 
 // Get all vendor for dropdown
 $vendor_stmt = $vendor->readAll();
+
+// Get detail pembelian untuk modal detail
+$detail_query = "SELECT dp.pembelian_id, dp.jumlah, dp.harga_satuan, dp.subtotal,
+                        b.kode_barang, b.nama_barang,
+                        p.no_faktur, p.total_harga, p.tanggal_pembelian, p.status,
+                        v.nama_vendor
+                 FROM detail_pembelian dp
+                 LEFT JOIN barang b ON dp.barang_id = b.id
+                 LEFT JOIN pembelian p ON dp.pembelian_id = p.id
+                 LEFT JOIN vendor v ON p.vendor_id = v.id
+                 ORDER BY dp.pembelian_id, dp.id";
+$detail_stmt = $db->prepare($detail_query);
+$detail_stmt->execute();
+
+$detail_data = [];
+while ($detail = $detail_stmt->fetch(PDO::FETCH_ASSOC)) {
+    $pid = $detail['pembelian_id'];
+    if (!isset($detail_data[$pid])) {
+        $detail_data[$pid] = [
+            'no_faktur' => $detail['no_faktur'],
+            'nama_vendor' => $detail['nama_vendor'],
+            'total_harga' => $detail['total_harga'],
+            'tanggal_pembelian' => $detail['tanggal_pembelian'],
+            'status' => $detail['status'],
+            'items' => []
+        ];
+    }
+    $detail_data[$pid]['items'][] = [
+        'kode_barang' => $detail['kode_barang'],
+        'nama_barang' => $detail['nama_barang'],
+        'jumlah' => $detail['jumlah'],
+        'harga_satuan' => $detail['harga_satuan'],
+        'subtotal' => $detail['subtotal']
+    ];
+}
 ?>
 
 <!DOCTYPE html>
@@ -123,7 +158,10 @@ $vendor_stmt = $vendor->readAll();
         <main class="main-content">
             <!-- Top Navigation -->
             <header class="top-nav">
-                <h1>Pembelian barang</h1>
+                <div class="top-nav-left">
+                    <button type="button" class="menu-toggle" onclick="toggleSidebar()" aria-label="Buka menu">&#9776;</button>
+                    <h1>Pembelian barang</h1>
+                </div>
                 <div class="user-info">
                     <div class="user-avatar">
                         <?php echo strtoupper(substr($_SESSION['nama_lengkap'], 0, 1)); ?>
@@ -143,73 +181,11 @@ $vendor_stmt = $vendor->readAll();
                     </div>
                 <?php endif; ?>
 
-                <!-- Add Pembelian Form -->
-                <div class="form-container">
-                    <h2>Tambah Pembelian Baru</h2>
-                    <form method="POST" id="pembelianForm">
-                        <input type="hidden" name="action" value="create">
-                        <input type="hidden" name="items" id="itemsInput">
-                        <input type="hidden" name="total_harga" id="totalHargaInput">
-                        
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label for="vendor_id">vendor</label>
-                                <select id="vendor_id" name="vendor_id" required>
-                                    <option value="">Pilih vendor</option>
-                                    <?php while ($row = $vendor_stmt->fetch(PDO::FETCH_ASSOC)): ?>
-                                        <option value="<?php echo $row['id']; ?>"><?php echo $row['nama_vendor']; ?></option>
-                                    <?php endwhile; ?>
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label for="tanggal_pembelian">Tanggal Pembelian</label>
-                                <input type="date" id="tanggal_pembelian" name="tanggal_pembelian" 
-                                       value="<?php echo date('Y-m-d'); ?>" required>
-                            </div>
-                        </div>
-
-                        <!-- Items Section -->
-                        <div class="form-group">
-                            <label>Items Pembelian</label>
-                            <div id="itemsContainer">
-                                <div class="item-row" style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px; padding: 10px; border: 1px solid #ddd; border-radius: 5px;">
-                                    <select class="barang-select" onchange="loadbarangInfo(this)">
-                                        <option value="">Pilih barang</option>
-                                        <?php 
-                                        $barang_stmt = $barang->readAll();
-                                        while ($row = $barang_stmt->fetch(PDO::FETCH_ASSOC)): 
-                                        ?>
-                                            <option value="<?php echo $row['id']; ?>" 
-                                                    data-harga="<?php echo $row['harga_beli']; ?>"
-                                                    data-nama="<?php echo $row['nama_barang']; ?>">
-                                                <?php echo $row['nama_barang']; ?>
-                                            </option>
-                                        <?php endwhile; ?>
-                                    </select>
-                                    <input type="number" class="quantity-input" placeholder="Jumlah" min="1" onchange="calculateSubtotal(this)">
-                                    <input type="number" class="price-input" placeholder="Harga" min="0" step="100" onchange="calculateSubtotal(this)">
-                                    <input type="number" class="subtotal-input" placeholder="Subtotal" readonly>
-                                    <button type="button" onclick="removeItem(this)" class="btn btn-danger btn-sm">Hapus</button>
-                                </div>
-                            </div>
-                            <button type="button" onclick="addItem()" class="btn btn-success">Tambah Item</button>
-                        </div>
-
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label>Total Harga:</label>
-                                <input type="text" id="totalDisplay" value="Rp 0" readonly style="font-weight: bold; font-size: 16px;">
-                            </div>
-                        </div>
-
-                        <button type="submit" class="btn btn-primary">Simpan Pembelian</button>
-                    </form>
-                </div>
-
                 <!-- Data Pembelian Table -->
                 <div class="table-container">
                     <div class="table-header">
                         <h3 class="table-title">Daftar Pembelian</h3>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="openModal()">+ Tambah Pembelian</button>
                     </div>
                     <table class="table">
                         <thead>
@@ -235,18 +211,20 @@ $vendor_stmt = $vendor->readAll();
                                     </span>
                                 </td>
                                 <td>
-                                    <?php if ($row['status'] === 'pending'): ?>
-                                        <form method="POST" style="display: inline;">
-                                            <input type="hidden" name="action" value="complete">
-                                            <input type="hidden" name="id" value="<?php echo $row['id']; ?>">
-                                            <button type="submit" class="btn btn-success btn-sm" 
-                                                    onclick="return confirm('Konfirmasi penerimaan barang?')">
-                                                Terima
-                                            </button>
-                                        </form>
-                                    <?php endif; ?>
-                                    <button onclick="viewDetail(<?php echo $row['id']; ?>)" 
-                                            class="btn btn-info btn-sm">Detail</button>
+                                    <div class="table-actions">
+                                        <?php if ($row['status'] === 'pending'): ?>
+                                            <form method="POST" style="display: inline;">
+                                                <input type="hidden" name="action" value="complete">
+                                                <input type="hidden" name="id" value="<?php echo $row['id']; ?>">
+                                                <button type="submit" class="btn btn-success btn-sm" 
+                                                        onclick="return confirm('Konfirmasi penerimaan barang?')">
+                                                    Terima
+                                                </button>
+                                            </form>
+                                        <?php endif; ?>
+                                        <button onclick="viewDetail(<?php echo $row['id']; ?>)" 
+                                                class="btn btn-info btn-sm">Detail</button>
+                                    </div>
                                 </td>
                             </tr>
                             <?php endwhile; ?>
@@ -257,24 +235,170 @@ $vendor_stmt = $vendor->readAll();
         </main>
     </div>
 
+    <!-- CRUD Modal -->
+    <dialog id="crudModal" class="crud-modal crud-modal-lg">
+        <div class="crud-modal-header">
+            <h2 id="modalTitle">Tambah Pembelian Baru</h2>
+            <button type="button" class="crud-modal-close" onclick="closeModal()" aria-label="Tutup">&times;</button>
+        </div>
+        <form method="POST" id="crudForm">
+            <input type="hidden" name="action" id="form_action" value="create">
+            <input type="hidden" name="id" id="form_id" value="">
+            <input type="hidden" name="items" id="itemsInput">
+            <input type="hidden" name="total_harga" id="totalHargaInput">
+            <div class="crud-modal-body">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="vendor_id">Vendor</label>
+                        <select id="vendor_id" name="vendor_id" required>
+                            <option value="">Pilih vendor</option>
+                            <?php while ($row = $vendor_stmt->fetch(PDO::FETCH_ASSOC)): ?>
+                                <option value="<?php echo $row['id']; ?>"><?php echo $row['nama_vendor']; ?></option>
+                            <?php endwhile; ?>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="tanggal_pembelian">Tanggal Pembelian</label>
+                        <input type="date" id="tanggal_pembelian" name="tanggal_pembelian" 
+                               value="<?php echo date('Y-m-d'); ?>" required>
+                    </div>
+                </div>
+
+                <!-- Items Section -->
+                <div class="form-group">
+                    <label>Items Pembelian</label>
+                    <div id="itemsContainer">
+                        <div class="item-row pembelian-item-row">
+                            <div class="item-field item-field-product">
+                                <label>Barang</label>
+                                <select class="barang-select" onchange="loadbarangInfo(this)">
+                                    <option value="">Pilih barang</option>
+                                    <?php 
+                                    $barang_stmt = $barang->readAll();
+                                    while ($row = $barang_stmt->fetch(PDO::FETCH_ASSOC)): 
+                                    ?>
+                                        <option value="<?php echo $row['id']; ?>" 
+                                                data-harga="<?php echo $row['harga_beli']; ?>"
+                                                data-nama="<?php echo $row['nama_barang']; ?>">
+                                            <?php echo $row['nama_barang']; ?>
+                                        </option>
+                                    <?php endwhile; ?>
+                                </select>
+                            </div>
+                            <div class="item-field">
+                                <label>Jumlah</label>
+                                <input type="number" class="quantity-input" placeholder="Jumlah" min="1" onchange="calculateSubtotal(this)">
+                            </div>
+                            <div class="item-field">
+                                <label>Harga Beli</label>
+                                <input type="number" class="price-input" placeholder="Harga" min="0" step="100" onchange="calculateSubtotal(this)">
+                            </div>
+                            <div class="item-field">
+                                <label>Subtotal</label>
+                                <input type="number" class="subtotal-input" placeholder="Subtotal" readonly>
+                            </div>
+                            <div class="item-field item-field-action">
+                                <button type="button" onclick="removeItem(this)" class="btn btn-danger btn-sm">Hapus</button>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" onclick="addItem()" class="btn btn-success btn-sm">Tambah Item</button>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Total Harga:</label>
+                        <input type="text" id="totalDisplay" value="Rp 0" readonly style="font-weight: bold; font-size: 16px;">
+                    </div>
+                </div>
+            </div>
+            <div class="crud-modal-footer">
+                <button type="button" onclick="closeModal()" class="btn btn-secondary">Batal</button>
+                <button type="submit" id="modalSubmitBtn" class="btn btn-primary">Simpan Pembelian</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- Detail Pembelian Modal -->
+    <dialog id="detailModal" class="crud-modal crud-modal-lg">
+        <div class="crud-modal-header">
+            <h2>Detail Pembelian</h2>
+            <button type="button" class="crud-modal-close" onclick="closeDetailModal()" aria-label="Tutup">&times;</button>
+        </div>
+        <div class="crud-modal-body">
+            <div id="detailInfo"></div>
+            <div class="table-container" style="box-shadow: none; margin: 15px 0 0;">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Kode</th>
+                            <th>Barang</th>
+                            <th>Jumlah</th>
+                            <th>Harga Satuan</th>
+                            <th>Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody id="detailItems"></tbody>
+                </table>
+            </div>
+            <div class="crud-modal-footer">
+                <button type="button" onclick="closeDetailModal()" class="btn btn-secondary">Tutup</button>
+            </div>
+        </div>
+    </dialog>
+
     <script>
         let itemCount = 1;
+        const pembelianDetails = <?php echo json_encode($detail_data, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
+
+        function openModal() {
+            const form = document.getElementById('crudForm');
+            form.reset();
+            document.getElementById('modalTitle').textContent = 'Tambah Pembelian Baru';
+            document.getElementById('form_action').value = 'create';
+            document.getElementById('form_id').value = '';
+            document.getElementById('modalSubmitBtn').textContent = 'Simpan Pembelian';
+            const rows = document.querySelectorAll('#itemsContainer .item-row');
+            rows.forEach((row, idx) => {
+                if (idx > 0) {
+                    row.remove();
+                }
+            });
+            calculateTotal();
+            document.getElementById('crudModal').showModal();
+        }
+
+        function closeModal() {
+            document.getElementById('crudModal').close();
+        }
 
         function addItem() {
             const container = document.getElementById('itemsContainer');
             const newItem = document.createElement('div');
-            newItem.className = 'item-row';
-            newItem.style.cssText = 'display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px; padding: 10px; border: 1px solid #ddd; border-radius: 5px;';
+            newItem.className = 'item-row pembelian-item-row';
             
             newItem.innerHTML = `
-                <select class="barang-select" onchange="loadbarangInfo(this)">
-                    <option value="">Pilih barang</option>
-                    ${document.querySelector('.barang-select').innerHTML}
-                </select>
-                <input type="number" class="quantity-input" placeholder="Jumlah" min="1" onchange="calculateSubtotal(this)">
-                <input type="number" class="price-input" placeholder="Harga" min="0" step="100" onchange="calculateSubtotal(this)">
-                <input type="number" class="subtotal-input" placeholder="Subtotal" readonly>
-                <button type="button" onclick="removeItem(this)" class="btn btn-danger btn-sm">Hapus</button>
+                <div class="item-field item-field-product">
+                    <label>Barang</label>
+                    <select class="barang-select" onchange="loadbarangInfo(this)">
+                        ${document.querySelector('.barang-select').innerHTML}
+                    </select>
+                </div>
+                <div class="item-field">
+                    <label>Jumlah</label>
+                    <input type="number" class="quantity-input" placeholder="Jumlah" min="1" onchange="calculateSubtotal(this)">
+                </div>
+                <div class="item-field">
+                    <label>Harga Beli</label>
+                    <input type="number" class="price-input" placeholder="Harga" min="0" step="100" onchange="calculateSubtotal(this)">
+                </div>
+                <div class="item-field">
+                    <label>Subtotal</label>
+                    <input type="number" class="subtotal-input" placeholder="Subtotal" readonly>
+                </div>
+                <div class="item-field item-field-action">
+                    <button type="button" onclick="removeItem(this)" class="btn btn-danger btn-sm">Hapus</button>
+                </div>
             `;
             
             container.appendChild(newItem);
@@ -283,7 +407,7 @@ $vendor_stmt = $vendor->readAll();
 
         function removeItem(button) {
             if (document.querySelectorAll('.item-row').length > 1) {
-                button.parentElement.remove();
+                button.closest('.item-row').remove();
                 calculateTotal();
             } else {
                 alert('Minimal harus ada 1 item');
@@ -293,14 +417,15 @@ $vendor_stmt = $vendor->readAll();
         function loadbarangInfo(select) {
             const option = select.options[select.selectedIndex];
             if (option.value) {
-                const priceInput = select.parentElement.querySelector('.price-input');
+                const row = select.closest('.item-row');
+                const priceInput = row.querySelector('.price-input');
                 priceInput.value = option.dataset.harga;
                 calculateSubtotal(select);
             }
         }
 
         function calculateSubtotal(element) {
-            const row = element.parentElement;
+            const row = element.closest('.item-row');
             const quantity = parseFloat(row.querySelector('.quantity-input').value) || 0;
             const price = parseFloat(row.querySelector('.price-input').value) || 0;
             const subtotal = quantity * price;
@@ -335,14 +460,60 @@ $vendor_stmt = $vendor->readAll();
             document.getElementById('itemsInput').value = JSON.stringify(items);
         }
 
+        function formatRupiah(value) {
+            return 'Rp ' + Number(value || 0).toLocaleString('id-ID');
+        }
+
+        function formatDate(value) {
+            if (!value) return '-';
+            const date = new Date(String(value).replace(' ', 'T'));
+            if (isNaN(date.getTime())) return value;
+            return date.toLocaleDateString('id-ID');
+        }
+
         function viewDetail(id) {
-            // Implement detail view modal or redirect
-            alert('Detail pembelian ID: ' + id);
+            const data = pembelianDetails[id];
+            if (!data) return;
+
+            const status = data.status ? data.status.charAt(0).toUpperCase() + data.status.slice(1) : '-';
+            document.getElementById('detailInfo').innerHTML = `
+                <div class="form-row">
+                    <div><strong>No. Faktur</strong><br>${data.no_faktur || '-'}</div>
+                    <div><strong>Vendor</strong><br>${data.nama_vendor || '-'}</div>
+                    <div><strong>Tanggal</strong><br>${formatDate(data.tanggal_pembelian)}</div>
+                    <div><strong>Status</strong><br>${status}</div>
+                    <div><strong>Total</strong><br>${formatRupiah(data.total_harga)}</div>
+                </div>
+            `;
+
+            const tbody = document.getElementById('detailItems');
+            if (!data.items || data.items.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#666;">Tidak ada item</td></tr>';
+            } else {
+                tbody.innerHTML = data.items.map(item => `
+                    <tr>
+                        <td>${item.kode_barang || '-'}</td>
+                        <td>${item.nama_barang || '-'}</td>
+                        <td>${item.jumlah}</td>
+                        <td>${formatRupiah(item.harga_satuan)}</td>
+                        <td>${formatRupiah(item.subtotal)}</td>
+                    </tr>
+                `).join('');
+            }
+
+            document.getElementById('detailModal').showModal();
+        }
+
+        function closeDetailModal() {
+            document.getElementById('detailModal').close();
         }
 
         // Initialize
         document.addEventListener('DOMContentLoaded', function() {
             calculateTotal();
+            <?php if (isset($_GET['id'])): ?>
+            viewDetail(<?php echo (int) $_GET['id']; ?>);
+            <?php endif; ?>
         });
     </script>
 </body>

@@ -50,7 +50,10 @@ while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
         <main class="main-content">
             <!-- Top Navigation -->
             <header class="top-nav">
-                <h1>Laporan Penjualan</h1>
+                <div class="top-nav-left">
+                    <button type="button" class="menu-toggle" onclick="toggleSidebar()" aria-label="Buka menu">&#9776;</button>
+                    <h1>Laporan Penjualan</h1>
+                </div>
                 <div class="user-info">
                     <div class="user-avatar">
                         <?php echo strtoupper(substr($_SESSION['nama_lengkap'], 0, 1)); ?>
@@ -67,12 +70,12 @@ while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
                 <!-- Filter Section -->
                 <div class="form-container">
                     <h3>Filter Laporan</h3>
-                    <form method="GET" style="display: flex; gap: 15px; align-items: end;">
-                        <div class="form-group" style="margin-bottom: 0;">
+                    <form method="GET" class="filter-form">
+                        <div class="form-group">
                             <label for="start_date">Tanggal Mulai:</label>
                             <input type="date" id="start_date" name="start_date" value="<?php echo $start_date; ?>">
                         </div>
-                        <div class="form-group" style="margin-bottom: 0;">
+                        <div class="form-group">
                             <label for="end_date">Tanggal Selesai:</label>
                             <input type="date" id="end_date" name="end_date" value="<?php echo $end_date; ?>">
                         </div>

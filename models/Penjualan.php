@@ -165,6 +165,53 @@ class Penjualan {
         return $stmt;
     }
 
+    public function getPenjualan7Hari() {
+        $query = "SELECT DATE(tanggal_penjualan) AS tanggal, COALESCE(SUM(total_harga), 0) AS total
+                  FROM " . $this->table_name . "
+                  WHERE tanggal_penjualan >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
+                  GROUP BY DATE(tanggal_penjualan)";
+
+        $stmt = $this->conn->prepare($query);
+        $stmt->execute();
+
+        $result = [];
+        while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+            $result[$row['tanggal']] = (float) $row['total'];
+        }
+
+        return $result;
+    }
+
+    public function getTopProduk($limit = 5) {
+        $query = "SELECT b.nama_barang, SUM(dp.jumlah) AS total_terjual, SUM(dp.subtotal) AS total_penjualan
+                  FROM detail_penjualan dp
+                  INNER JOIN barang b ON dp.barang_id = b.id
+                  GROUP BY dp.barang_id, b.nama_barang
+                  ORDER BY total_terjual DESC
+                  LIMIT :limit";
+
+        $stmt = $this->conn->prepare($query);
+        $stmt->bindParam(':limit', $limit, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function getPenjualanPerKategori() {
+        $query = "SELECT COALESCE(k.nama_kategori, 'Tanpa Kategori') AS nama_kategori,
+                         SUM(dp.subtotal) AS total_penjualan
+                  FROM detail_penjualan dp
+                  INNER JOIN barang b ON dp.barang_id = b.id
+                  LEFT JOIN kategori_barang k ON b.kategori_id = k.id
+                  GROUP BY b.kategori_id, k.nama_kategori
+                  ORDER BY total_penjualan DESC";
+
+        $stmt = $this->conn->prepare($query);
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     public function generateNoTransaksi() {
         $query = "SELECT COUNT(*) as count FROM " . $this->table_name . " 
                   WHERE DATE(tanggal_penjualan) = CURDATE()";

@@ -1,10 +1,13 @@
 <?php
 // Deteksi halaman saat ini
 $current_page = basename($_SERVER['PHP_SELF']);
+$role = $role ?? ($_SESSION['user_role'] ?? '');
 ?>
-<nav class="sidebar">
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar(false)"></div>
+<nav class="sidebar" id="sidebar">
             <div class="sidebar-header">
                 <h2><?php echo APP_NAME; ?></h2>
+                <button type="button" class="sidebar-close" onclick="toggleSidebar(false)" aria-label="Tutup menu">&times;</button>
             </div>
             
             <ul class="sidebar-nav">
@@ -85,3 +88,36 @@ $current_page = basename($_SERVER['PHP_SELF']);
                 </li>
             </ul>
         </nav>
+<script>
+    function toggleSidebar(forceState) {
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebarOverlay');
+        if (!sidebar || !overlay) return;
+        const shouldOpen = typeof forceState === 'boolean' ? forceState : !sidebar.classList.contains('open');
+        sidebar.classList.toggle('open', shouldOpen);
+        overlay.classList.toggle('active', shouldOpen);
+        document.body.style.overflow = shouldOpen ? 'hidden' : '';
+    }
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            toggleSidebar(false);
+        }
+    });
+
+    document.addEventListener('click', function(e) {
+        const dialog = e.target;
+        if (dialog && dialog.tagName === 'DIALOG' && dialog.classList.contains('crud-modal')) {
+            if (e.clientX === 0 && e.clientY === 0) return;
+            const rect = dialog.getBoundingClientRect();
+            const clickedOutside =
+                e.clientX < rect.left ||
+                e.clientX > rect.right ||
+                e.clientY < rect.top ||
+                e.clientY > rect.bottom;
+            if (clickedOutside) {
+                dialog.close();
+            }
+        }
+    });
+</script>

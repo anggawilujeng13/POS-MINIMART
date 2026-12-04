@@ -52,6 +52,37 @@ if ($role === 'admin' || $role === 'gudang') {
         $recent_pembelian[] = $row;
     }
 }
+
+// Data grafik dashboard (admin & kasir)
+$sales_7_labels = [];
+$sales_7_values = [];
+$top_produk = [];
+$penjualan_per_kategori = [];
+
+if ($role === 'admin' || $role === 'kasir') {
+    $sales_7_map = $penjualan->getPenjualan7Hari();
+    $nama_hari = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+
+    for ($i = 6; $i >= 0; $i--) {
+        $tanggal = (new DateTime())->modify("-{$i} day");
+        $key = $tanggal->format('Y-m-d');
+        $sales_7_labels[] = $nama_hari[(int) $tanggal->format('w')] . ', ' . $tanggal->format('d/m');
+        $sales_7_values[] = $sales_7_map[$key] ?? 0;
+    }
+
+    $top_produk = $penjualan->getTopProduk(5);
+    $penjualan_per_kategori = $penjualan->getPenjualanPerKategori();
+}
+
+$chart_data = [
+    'salesLabels' => $sales_7_labels,
+    'salesValues' => $sales_7_values,
+    'topLabels' => array_map(function ($row) { return $row['nama_barang']; }, $top_produk),
+    'topValues' => array_map(function ($row) { return (int) $row['total_terjual']; }, $top_produk),
+    'topTotals' => array_map(function ($row) { return (float) $row['total_penjualan']; }, $top_produk),
+    'categoryLabels' => array_map(function ($row) { return $row['nama_kategori']; }, $penjualan_per_kategori),
+    'categoryValues' => array_map(function ($row) { return (float) $row['total_penjualan']; }, $penjualan_per_kategori),
+];
 ?>
 
 <!DOCTYPE html>
@@ -73,7 +104,10 @@ if ($role === 'admin' || $role === 'gudang') {
         <main class="main-content">
             <!-- Top Navigation -->
             <header class="top-nav">
-                <h1>Dashboard</h1>
+                <div class="top-nav-left">
+                    <button type="button" class="menu-toggle" onclick="toggleSidebar()" aria-label="Buka menu">&#9776;</button>
+                    <h1>Dashboard</h1>
+                </div>
                 <div class="user-info">
                     <div class="user-avatar">
                         <?php echo strtoupper(substr($_SESSION['nama_lengkap'], 0, 1)); ?>
@@ -168,8 +202,55 @@ if ($role === 'admin' || $role === 'gudang') {
                     <?php endif; ?>
                 </div>
 
+                <?php if ($role === 'admin' || $role === 'kasir'): ?>
+                <!-- Dashboard Charts -->
+                <div class="dashboard-charts-grid">
+                    <div class="chart-card chart-card-wide">
+                        <div class="chart-header">
+                            <h3 class="chart-title">Grafik Penjualan 7 Hari Terakhir</h3>
+                            <span class="chart-subtitle">Total pendapatan per hari</span>
+                        </div>
+                        <div class="chart-body">
+                            <?php if (array_sum($sales_7_values) > 0): ?>
+                                <canvas id="sales7Chart"></canvas>
+                            <?php else: ?>
+                                <div class="chart-empty">Belum ada data penjualan dalam 7 hari terakhir.</div>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3 class="chart-title">Top 5 Produk Terlaris</h3>
+                            <span class="chart-subtitle">Berdasarkan jumlah terjual</span>
+                        </div>
+                        <div class="chart-body">
+                            <?php if (!empty($top_produk) && array_sum($chart_data['topValues']) > 0): ?>
+                                <canvas id="topProdukChart"></canvas>
+                            <?php else: ?>
+                                <div class="chart-empty">Belum ada data produk terjual.</div>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3 class="chart-title">Penjualan per Kategori</h3>
+                            <span class="chart-subtitle">Berdasarkan total omzet</span>
+                        </div>
+                        <div class="chart-body">
+                            <?php if (!empty($penjualan_per_kategori) && array_sum($chart_data['categoryValues']) > 0): ?>
+                                <canvas id="penjualanKategoriChart"></canvas>
+                            <?php else: ?>
+                                <div class="chart-empty">Belum ada data penjualan per kategori.</div>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                </div>
+                <?php endif; ?>
+
                 <!-- Recent Activities -->
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 20px;">
+                <div class="dashboard-tables-grid">
                     <?php if ($role === 'admin' || $role === 'kasir'): ?>
                     <div class="table-container">
                         <div class="table-header">
@@ -237,5 +318,183 @@ if ($role === 'admin' || $role === 'gudang') {
             </div>
         </main>
     </div>
+
+    <?php if ($role === 'admin' || $role === 'kasir'): ?>
+    <script src="assets/js/chart.umd.min.js"></script>
+    <script>
+    (function () {
+        const chartData = <?php echo json_encode($chart_data, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
+        const rootStyle = getComputedStyle(document.documentElement);
+        const cssVar = function (name, fallback) {
+            const value = (rootStyle.getPropertyValue(name) || '').trim();
+            return value || fallback;
+        };
+        const palette = [
+            cssVar('--color-primary', '#667eea'),
+            cssVar('--color-secondary', '#764ba2'),
+            cssVar('--color-success', '#27ae60'),
+            cssVar('--color-warning', '#f39c12'),
+            cssVar('--color-info', '#3498db'),
+            cssVar('--color-danger', '#e74c3c')
+        ];
+
+        function hexToRgba(hex, alpha) {
+            let value = (hex || '').replace('#', '');
+            if (value.length === 3) {
+                value = value.split('').map(function (c) { return c + c; }).join('');
+            }
+            if (value.length !== 6) {
+                return 'rgba(102, 126, 234, ' + alpha + ')';
+            }
+            const r = parseInt(value.substring(0, 2), 16);
+            const g = parseInt(value.substring(2, 4), 16);
+            const b = parseInt(value.substring(4, 6), 16);
+            return 'rgba(' + r + ', ' + g + ', ' + b + ', ' + alpha + ')';
+        }
+
+        function formatCurrency(value) {
+            return 'Rp ' + Number(value).toLocaleString('id-ID');
+        }
+
+        function formatNumber(value) {
+            return Number(value).toLocaleString('id-ID');
+        }
+
+        Chart.defaults.font.family = "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+        Chart.defaults.color = '#555';
+
+        const salesEl = document.getElementById('sales7Chart');
+        if (salesEl) {
+            new Chart(salesEl, {
+                type: 'line',
+                data: {
+                    labels: chartData.salesLabels,
+                    datasets: [{
+                        label: 'Pendapatan',
+                        data: chartData.salesValues,
+                        borderColor: palette[0],
+                        backgroundColor: hexToRgba(palette[0], 0.15),
+                        fill: true,
+                        tension: 0.35,
+                        borderWidth: 2.5,
+                        pointBackgroundColor: palette[0],
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 2,
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function (context) {
+                                    return ' ' + formatCurrency(context.parsed.y);
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                maxTicksLimit: 6,
+                                callback: function (value) {
+                                    return formatCurrency(value);
+                                }
+                            },
+                            grid: { color: 'rgba(0, 0, 0, 0.06)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        const topEl = document.getElementById('topProdukChart');
+        if (topEl) {
+            new Chart(topEl, {
+                type: 'pie',
+                data: {
+                    labels: chartData.topLabels,
+                    datasets: [{
+                        data: chartData.topValues,
+                        backgroundColor: palette,
+                        borderColor: '#ffffff',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                boxWidth: 12,
+                                padding: 12,
+                                usePointStyle: true,
+                                pointStyle: 'circle'
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function (context) {
+                                    const total = chartData.topTotals[context.dataIndex] || 0;
+                                    return ' ' + context.label + ': ' + formatNumber(context.parsed) +
+                                        ' unit (' + formatCurrency(total) + ')';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        const categoryEl = document.getElementById('penjualanKategoriChart');
+        if (categoryEl) {
+            new Chart(categoryEl, {
+                type: 'pie',
+                data: {
+                    labels: chartData.categoryLabels,
+                    datasets: [{
+                        data: chartData.categoryValues,
+                        backgroundColor: palette,
+                        borderColor: '#ffffff',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                boxWidth: 12,
+                                padding: 12,
+                                usePointStyle: true,
+                                pointStyle: 'circle'
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function (context) {
+                                    return ' ' + context.label + ': ' + formatCurrency(context.parsed);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    })();
+    </script>
+    <?php endif; ?>
 </body>
 </html>

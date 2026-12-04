@@ -24,7 +24,7 @@ spl_autoload_register(function ($class_name) {
 });
 
 // Include database connection
-require_once 'config/database.php';
+require_once __DIR__ . '/database.php';
 
 // Helper functions
 function isLoggedIn() {
@@ -56,4 +56,3 @@ function sanitizeInput($data) {
 function formatCurrency($amount) {
     return 'Rp ' . number_format($amount, 0, ',', '.');
 }
-?>

@@ -90,7 +90,10 @@ if (isset($query)) {
         <main class="main-content">
             <!-- Top Navigation -->
             <header class="top-nav">
-                <h1>Manajemen Stok</h1>
+                <div class="top-nav-left">
+                    <button type="button" class="menu-toggle" onclick="toggleSidebar()" aria-label="Buka menu">&#9776;</button>
+                    <h1>Manajemen Stok</h1>
+                </div>
                 <div class="user-info">
                     <div class="user-avatar">
                         <?php echo strtoupper(substr($_SESSION['nama_lengkap'], 0, 1)); ?>
@@ -113,8 +116,8 @@ if (isset($query)) {
                 <!-- Filter Section -->
                 <div class="form-container">
                     <h3>Filter Stok</h3>
-                    <form method="GET" style="display: flex; gap: 15px; align-items: end;">
-                        <div class="form-group" style="margin-bottom: 0;">
+                    <form method="GET" class="filter-form">
+                        <div class="form-group">
                             <label for="filter">Filter:</label>
                             <select id="filter" name="filter" onchange="this.form.submit()">
                                 <option value="all" <?php echo $filter === 'all' ? 'selected' : ''; ?>>Semua barang</option>
@@ -123,7 +126,7 @@ if (isset($query)) {
                                 <option value="expiring_soon" <?php echo $filter === 'expiring_soon' ? 'selected' : ''; ?>>Akan Expired (30 hari)</option>
                             </select>
                         </div>
-                        <div class="form-group" style="margin-bottom: 0;">
+                        <div class="form-group">
                             <label for="search">Cari:</label>
                             <input type="text" id="search" name="search" value="<?php echo htmlspecialchars($search); ?>" 
                                    placeholder="Nama atau kode barang">

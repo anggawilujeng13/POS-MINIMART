@@ -68,6 +68,7 @@ $stmt = $kategori->readAll();
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kategori barang - <?php echo APP_NAME; ?></title>
     <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/dynamic.php">
 </head>
 <body>
     <div class="main-container">
@@ -80,7 +81,10 @@ $stmt = $kategori->readAll();
         <main class="main-content">
             <!-- Top Navigation -->
             <header class="top-nav">
-                <h1>Kategori barang</h1>
+                <div class="top-nav-left">
+                    <button type="button" class="menu-toggle" onclick="toggleSidebar()" aria-label="Buka menu">&#9776;</button>
+                    <h1>Kategori barang</h1>
+                </div>
                 <div class="user-info">
                     <div class="user-avatar">
                         <?php echo strtoupper(substr($_SESSION['nama_lengkap'], 0, 1)); ?>
@@ -100,32 +104,11 @@ $stmt = $kategori->readAll();
                     </div>
                 <?php endif; ?>
 
-                <!-- Add Kategori Form -->
-                <div class="form-container">
-                    <h2>Tambah Kategori Baru</h2>
-                    <form method="POST">
-                        <input type="hidden" name="action" value="create">
-                        
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label for="nama_kategori">Nama Kategori</label>
-                                <input type="text" id="nama_kategori" name="nama_kategori" required>
-                            </div>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="deskripsi">Deskripsi</label>
-                            <textarea id="deskripsi" name="deskripsi" rows="3"></textarea>
-                        </div>
-
-                        <button type="submit" class="btn btn-primary">Tambah Kategori</button>
-                    </form>
-                </div>
-
                 <!-- Data Kategori Table -->
                 <div class="table-container">
                     <div class="table-header">
                         <h3 class="table-title">Daftar Kategori barang</h3>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="openModal()">+ Tambah Kategori</button>
                     </div>
                     <table class="table">
                         <thead>
@@ -145,10 +128,12 @@ $stmt = $kategori->readAll();
                                 <td><?php echo $row['deskripsi'] ?: '-'; ?></td>
                                 <td><?php echo date('d/m/Y', strtotime($row['created_at'])); ?></td>
                                 <td>
-                                    <button onclick="editKategori(<?php echo htmlspecialchars(json_encode($row)); ?>)" 
-                                            class="btn btn-warning btn-sm">Edit</button>
-                                    <button onclick="deleteKategori(<?php echo $row['id']; ?>)" 
-                                            class="btn btn-danger btn-sm">Hapus</button>
+                                    <div class="table-actions">
+                                        <button onclick="openModal('edit', <?php echo htmlspecialchars(json_encode($row)); ?>)" 
+                                                class="btn btn-warning btn-sm">Edit</button>
+                                        <button onclick="deleteKategori(<?php echo $row['id']; ?>)" 
+                                                class="btn btn-danger btn-sm">Hapus</button>
+                                    </div>
                                 </td>
                             </tr>
                             <?php endwhile; ?>
@@ -159,42 +144,57 @@ $stmt = $kategori->readAll();
         </main>
     </div>
 
-    <!-- Edit Modal -->
-    <div id="editModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000;">
-        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 30px; border-radius: 10px; width: 90%; max-width: 500px;">
-            <h2>Edit Kategori</h2>
-            <form method="POST" id="editForm">
-                <input type="hidden" name="action" value="update">
-                <input type="hidden" name="id" id="edit_id">
-                
-                <div class="form-group">
-                    <label for="edit_nama_kategori">Nama Kategori</label>
-                    <input type="text" id="edit_nama_kategori" name="nama_kategori" required>
-                </div>
-
-                <div class="form-group">
-                    <label for="edit_deskripsi">Deskripsi</label>
-                    <textarea id="edit_deskripsi" name="deskripsi" rows="3"></textarea>
-                </div>
-
-                <div style="display: flex; gap: 10px;">
-                    <button type="submit" class="btn btn-primary">Update</button>
-                    <button type="button" onclick="closeEditModal()" class="btn btn-secondary">Batal</button>
-                </div>
-            </form>
+    <!-- CRUD Modal -->
+    <dialog id="crudModal" class="crud-modal">
+        <div class="crud-modal-header">
+            <h2 id="modalTitle">Tambah Kategori</h2>
+            <button type="button" class="crud-modal-close" onclick="closeModal()" aria-label="Tutup">&times;</button>
         </div>
-    </div>
+        <form method="POST" id="crudForm">
+            <input type="hidden" name="action" id="form_action" value="create">
+            <input type="hidden" name="id" id="form_id" value="">
+            <div class="crud-modal-body">
+                <div class="form-group">
+                    <label for="nama_kategori">Nama Kategori</label>
+                    <input type="text" id="nama_kategori" name="nama_kategori" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="deskripsi">Deskripsi</label>
+                    <textarea id="deskripsi" name="deskripsi" rows="3"></textarea>
+                </div>
+            </div>
+            <div class="crud-modal-footer">
+                <button type="button" onclick="closeModal()" class="btn btn-secondary">Batal</button>
+                <button type="submit" id="modalSubmitBtn" class="btn btn-primary">Simpan</button>
+            </div>
+        </form>
+    </dialog>
 
     <script>
-        function editKategori(data) {
-            document.getElementById('edit_id').value = data.id;
-            document.getElementById('edit_nama_kategori').value = data.nama_kategori;
-            document.getElementById('edit_deskripsi').value = data.deskripsi;
-            document.getElementById('editModal').style.display = 'block';
+        function openModal(mode, data) {
+            const form = document.getElementById('crudForm');
+            form.reset();
+
+            if (mode === 'edit' && data) {
+                document.getElementById('modalTitle').textContent = 'Edit Kategori';
+                document.getElementById('form_action').value = 'update';
+                document.getElementById('form_id').value = data.id;
+                document.getElementById('nama_kategori').value = data.nama_kategori;
+                document.getElementById('deskripsi').value = data.deskripsi || '';
+                document.getElementById('modalSubmitBtn').textContent = 'Update';
+            } else {
+                document.getElementById('modalTitle').textContent = 'Tambah Kategori';
+                document.getElementById('form_action').value = 'create';
+                document.getElementById('form_id').value = '';
+                document.getElementById('modalSubmitBtn').textContent = 'Simpan';
+            }
+
+            document.getElementById('crudModal').showModal();
         }
 
-        function closeEditModal() {
-            document.getElementById('editModal').style.display = 'none';
+        function closeModal() {
+            document.getElementById('crudModal').close();
         }
 
         function deleteKategori(id) {
@@ -207,13 +207,6 @@ $stmt = $kategori->readAll();
                 `;
                 document.body.appendChild(form);
                 form.submit();
-            }
-        }
-
-        // Close modal when clicking outside
-        document.getElementById('editModal').onclick = function(e) {
-            if (e.target === this) {
-                closeEditModal();
             }
         }
     </script>

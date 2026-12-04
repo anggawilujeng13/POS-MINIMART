@@ -72,6 +72,7 @@ $stmt = $vendor->readAll();
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>vendor - <?php echo APP_NAME; ?></title>
     <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/dynamic.php">
 </head>
 <body>
     <div class="main-container">
@@ -84,7 +85,10 @@ $stmt = $vendor->readAll();
         <main class="main-content">
             <!-- Top Navigation -->
             <header class="top-nav">
-                <h1>vendor</h1>
+                <div class="top-nav-left">
+                    <button type="button" class="menu-toggle" onclick="toggleSidebar()" aria-label="Buka menu">&#9776;</button>
+                    <h1>vendor</h1>
+                </div>
                 <div class="user-info">
                     <div class="user-avatar">
                         <?php echo strtoupper(substr($_SESSION['nama_lengkap'], 0, 1)); ?>
@@ -104,43 +108,11 @@ $stmt = $vendor->readAll();
                     </div>
                 <?php endif; ?>
 
-                <!-- Add vendor Form -->
-                <div class="form-container">
-                    <h2>Tambah vendor Baru</h2>
-                    <form method="POST">
-                        <input type="hidden" name="action" value="create">
-                        
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label for="nama_vendor">Nama vendor</label>
-                                <input type="text" id="nama_vendor" name="nama_vendor" required>
-                            </div>
-                            <div class="form-group">
-                                <label for="telepon">Telepon</label>
-                                <input type="text" id="telepon" name="telepon">
-                            </div>
-                        </div>
-
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label for="email">Email</label>
-                                <input type="email" id="email" name="email">
-                            </div>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="alamat">Alamat</label>
-                            <textarea id="alamat" name="alamat" rows="3"></textarea>
-                        </div>
-
-                        <button type="submit" class="btn btn-primary">Tambah vendor</button>
-                    </form>
-                </div>
-
                 <!-- Data vendor Table -->
                 <div class="table-container">
                     <div class="table-header">
                         <h3 class="table-title">Daftar vendor</h3>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="openModal()">+ Tambah Vendor</button>
                     </div>
                     <table class="table">
                         <thead>
@@ -164,10 +136,12 @@ $stmt = $vendor->readAll();
                                 <td><?php echo $row['email'] ?: '-'; ?></td>
                                 <td><?php echo date('d/m/Y', strtotime($row['created_at'])); ?></td>
                                 <td>
-                                    <button onclick="editvendor(<?php echo htmlspecialchars(json_encode($row)); ?>)" 
-                                            class="btn btn-warning btn-sm">Edit</button>
-                                    <button onclick="deletevendor(<?php echo $row['id']; ?>)" 
-                                            class="btn btn-danger btn-sm">Hapus</button>
+                                    <div class="table-actions">
+                                        <button onclick="openModal('edit', <?php echo htmlspecialchars(json_encode($row)); ?>)" 
+                                                class="btn btn-warning btn-sm">Edit</button>
+                                        <button onclick="deletevendor(<?php echo $row['id']; ?>)" 
+                                                class="btn btn-danger btn-sm">Hapus</button>
+                                    </div>
                                 </td>
                             </tr>
                             <?php endwhile; ?>
@@ -178,57 +152,72 @@ $stmt = $vendor->readAll();
         </main>
     </div>
 
-    <!-- Edit Modal -->
-    <div id="editModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000;">
-        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 30px; border-radius: 10px; width: 90%; max-width: 600px; max-height: 90%; overflow-y: auto;">
-            <h2>Edit vendor</h2>
-            <form method="POST" id="editForm">
-                <input type="hidden" name="action" value="update">
-                <input type="hidden" name="id" id="edit_id">
-                
+    <!-- CRUD Modal -->
+    <dialog id="crudModal" class="crud-modal">
+        <div class="crud-modal-header">
+            <h2 id="modalTitle">Tambah Vendor</h2>
+            <button type="button" class="crud-modal-close" onclick="closeModal()" aria-label="Tutup">&times;</button>
+        </div>
+        <form method="POST" id="crudForm">
+            <input type="hidden" name="action" id="form_action" value="create">
+            <input type="hidden" name="id" id="form_id" value="">
+            <div class="crud-modal-body">
                 <div class="form-row">
                     <div class="form-group">
-                        <label for="edit_nama_vendor">Nama vendor</label>
-                        <input type="text" id="edit_nama_vendor" name="nama_vendor" required>
+                        <label for="nama_vendor">Nama Vendor</label>
+                        <input type="text" id="nama_vendor" name="nama_vendor" required>
                     </div>
                     <div class="form-group">
-                        <label for="edit_telepon">Telepon</label>
-                        <input type="text" id="edit_telepon" name="telepon">
+                        <label for="telepon">Telepon</label>
+                        <input type="text" id="telepon" name="telepon">
                     </div>
                 </div>
 
                 <div class="form-row">
                     <div class="form-group">
-                        <label for="edit_email">Email</label>
-                        <input type="email" id="edit_email" name="email">
+                        <label for="email">Email</label>
+                        <input type="email" id="email" name="email">
                     </div>
                 </div>
 
                 <div class="form-group">
-                    <label for="edit_alamat">Alamat</label>
-                    <textarea id="edit_alamat" name="alamat" rows="3"></textarea>
+                    <label for="alamat">Alamat</label>
+                    <textarea id="alamat" name="alamat" rows="3"></textarea>
                 </div>
-
-                <div style="display: flex; gap: 10px;">
-                    <button type="submit" class="btn btn-primary">Update</button>
-                    <button type="button" onclick="closeEditModal()" class="btn btn-secondary">Batal</button>
-                </div>
-            </form>
-        </div>
-    </div>
+            </div>
+            <div class="crud-modal-footer">
+                <button type="button" onclick="closeModal()" class="btn btn-secondary">Batal</button>
+                <button type="submit" id="modalSubmitBtn" class="btn btn-primary">Simpan</button>
+            </div>
+        </form>
+    </dialog>
 
     <script>
-        function editvendor(data) {
-            document.getElementById('edit_id').value = data.id;
-            document.getElementById('edit_nama_vendor').value = data.nama_vendor;
-            document.getElementById('edit_alamat').value = data.alamat;
-            document.getElementById('edit_telepon').value = data.telepon;
-            document.getElementById('edit_email').value = data.email;
-            document.getElementById('editModal').style.display = 'block';
+        function openModal(mode, data) {
+            const form = document.getElementById('crudForm');
+            form.reset();
+
+            if (mode === 'edit' && data) {
+                document.getElementById('modalTitle').textContent = 'Edit Vendor';
+                document.getElementById('form_action').value = 'update';
+                document.getElementById('form_id').value = data.id;
+                document.getElementById('nama_vendor').value = data.nama_vendor;
+                document.getElementById('telepon').value = data.telepon || '';
+                document.getElementById('email').value = data.email || '';
+                document.getElementById('alamat').value = data.alamat || '';
+                document.getElementById('modalSubmitBtn').textContent = 'Update';
+            } else {
+                document.getElementById('modalTitle').textContent = 'Tambah Vendor';
+                document.getElementById('form_action').value = 'create';
+                document.getElementById('form_id').value = '';
+                document.getElementById('modalSubmitBtn').textContent = 'Simpan';
+            }
+
+            document.getElementById('crudModal').showModal();
         }
 
-        function closeEditModal() {
-            document.getElementById('editModal').style.display = 'none';
+        function closeModal() {
+            document.getElementById('crudModal').close();
         }
 
         function deletevendor(id) {
@@ -241,13 +230,6 @@ $stmt = $vendor->readAll();
                 `;
                 document.body.appendChild(form);
                 form.submit();
-            }
-        }
-
-        // Close modal when clicking outside
-        document.getElementById('editModal').onclick = function(e) {
-            if (e.target === this) {
-                closeEditModal();
             }
         }
     </script>

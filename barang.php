@@ -15,7 +15,21 @@ $message = '';
 $message_type = '';
 
 // Handle form submission
-if ($_POST) {
+if ($_POST) {<dialog id="crudModal" class="crud-modal">
+    <div class="crud-modal-header">
+        <h2 id="modalTitle">Tambah User</h2>
+        <button type="button" class="crud-modal-close" onclick="closeModal()">&times;</button>
+    </div>
+    <form method="POST" id="crudForm">
+        <input type="hidden" name="action" id="form_action" value="create">
+        <input type="hidden" name="id" id="form_id" value="">
+        <div class="crud-modal-body"><!-- Field form --></div>
+        <div class="crud-modal-footer">
+            <button type="button" onclick="closeModal()" class="btn btn-secondary">Batal</button>
+            <button type="submit" id="modalSubmitBtn" class="btn btn-primary">Simpan</button>
+        </div>
+    </form>
+</dialog>
     if (isset($_POST['action'])) {
         switch ($_POST['action']) {
             case 'create':
@@ -104,7 +118,10 @@ $kategori_stmt = $kategori->readAll();
         <main class="main-content">
             <!-- Top Navigation -->
             <header class="top-nav">
-                <h1>Data barang</h1>
+                <div class="top-nav-left">
+                    <button type="button" class="menu-toggle" onclick="toggleSidebar()" aria-label="Buka menu">&#9776;</button>
+                    <h1>Data barang</h1>
+                </div>
                 <div class="user-info">
                     <div class="user-avatar">
                         <?php echo strtoupper(substr($_SESSION['nama_lengkap'], 0, 1)); ?>
@@ -124,88 +141,11 @@ $kategori_stmt = $kategori->readAll();
                     </div>
                 <?php endif; ?>
 
-                <!-- Add barang Form -->
-                <div class="form-container">
-                    <h2>Tambah barang Baru</h2>
-                    <form method="POST">
-                        <input type="hidden" name="action" value="create">
-                        
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label for="kode_barang">Kode barang</label>
-                                <input type="text" id="kode_barang" name="kode_barang" required>
-                            </div>
-                            <div class="form-group">
-                                <label for="nama_barang">Nama barang</label>
-                                <input type="text" id="nama_barang" name="nama_barang" required>
-                            </div>
-                        </div>
-
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label for="kategori_id">Kategori</label>
-                                <select id="kategori_id" name="kategori_id" required>
-                                    <option value="">Pilih Kategori</option>
-                                    <?php while ($row = $kategori_stmt->fetch(PDO::FETCH_ASSOC)): ?>
-                                        <option value="<?php echo $row['id']; ?>"><?php echo $row['nama_kategori']; ?></option>
-                                    <?php endwhile; ?>
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label for="satuan">Satuan</label>
-                                <input type="text" id="satuan" name="satuan" required placeholder="cth: tablet, botol, kapsul">
-                            </div>
-                        </div>
-
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label for="harga_beli">Harga Beli</label>
-                                <input type="number" id="harga_beli" name="harga_beli" required min="0" step="100">
-                            </div>
-                            <div class="form-group">
-                                <label for="harga_jual">Harga Jual</label>
-                                <input type="number" id="harga_jual" name="harga_jual" required min="0" step="100">
-                            </div>
-                        </div>
-
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label for="diskon">Diskon Default (Rp)</label>
-                                <input type="number" id="diskon" name="diskon" min="0" step="100" value="0">
-                            </div>
-                        </div>
-
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label for="stok">Stok</label>
-                                <input type="number" id="stok" name="stok" required min="0">
-                            </div>
-                            <div class="form-group">
-                                <label for="stok_minimum">Stok Minimum</label>
-                                <input type="number" id="stok_minimum" name="stok_minimum" required min="0">
-                            </div>
-                        </div>
-
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label for="tanggal_expired">Tanggal Expired</label>
-                                <input type="date" id="tanggal_expired" name="tanggal_expired">
-                            </div>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="deskripsi">Deskripsi</label>
-                            <textarea id="deskripsi" name="deskripsi" rows="3"></textarea>
-                        </div>
-
-                        <button type="submit" class="btn btn-primary">Tambah barang</button>
-                    </form>
-                </div>
-
                 <!-- Data barang Table -->
                 <div class="table-container">
                     <div class="table-header">
                         <h3 class="table-title">Daftar barang</h3>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="openAddModal()">+ Tambah Barang</button>
                     </div>
                     <table class="table">
                         <thead>
@@ -259,10 +199,12 @@ $kategori_stmt = $kategori->readAll();
                                     ?>
                                 </td>
                                 <td>
-                                    <button onclick="editbarang(<?php echo htmlspecialchars(json_encode($row)); ?>)" 
-                                            class="btn btn-warning btn-sm">Edit</button>
-                                    <button onclick="deletebarang(<?php echo $row['id']; ?>)" 
-                                            class="btn btn-danger btn-sm">Hapus</button>
+                                    <div class="table-actions">
+                                        <button onclick="editbarang(<?php echo htmlspecialchars(json_encode($row)); ?>)" 
+                                                class="btn btn-warning btn-sm">Edit</button>
+                                        <button onclick="deletebarang(<?php echo $row['id']; ?>)" 
+                                                class="btn btn-danger btn-sm">Hapus</button>
+                                    </div>
                                 </td>
                             </tr>
                             <?php endwhile; ?>
@@ -273,10 +215,102 @@ $kategori_stmt = $kategori->readAll();
         </main>
     </div>
 
+    <!-- Add Modal -->
+    <dialog id="addModal" class="crud-modal crud-modal-lg">
+        <div class="crud-modal-header">
+            <h2>Tambah barang Baru</h2>
+            <button type="button" class="crud-modal-close" onclick="closeAddModal()" aria-label="Tutup">&times;</button>
+        </div>
+        <div class="crud-modal-body">
+            <form method="POST" id="addForm">
+                <input type="hidden" name="action" value="create">
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="kode_barang">Kode barang</label>
+                        <input type="text" id="kode_barang" name="kode_barang" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="nama_barang">Nama barang</label>
+                        <input type="text" id="nama_barang" name="nama_barang" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="kategori_id">Kategori</label>
+                        <select id="kategori_id" name="kategori_id" required>
+                            <option value="">Pilih Kategori</option>
+                            <?php 
+                            $kategori_add_stmt = $kategori->readAll();
+                            while ($row = $kategori_add_stmt->fetch(PDO::FETCH_ASSOC)): 
+                            ?>
+                                <option value="<?php echo $row['id']; ?>"><?php echo $row['nama_kategori']; ?></option>
+                            <?php endwhile; ?>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="satuan">Satuan</label>
+                        <input type="text" id="satuan" name="satuan" required placeholder="cth: tablet, botol, kapsul">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="harga_beli">Harga Beli</label>
+                        <input type="number" id="harga_beli" name="harga_beli" required min="0" step="100">
+                    </div>
+                    <div class="form-group">
+                        <label for="harga_jual">Harga Jual</label>
+                        <input type="number" id="harga_jual" name="harga_jual" required min="0" step="100">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="diskon">Diskon Default (Rp)</label>
+                        <input type="number" id="diskon" name="diskon" min="0" step="100" value="0">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="stok">Stok</label>
+                        <input type="number" id="stok" name="stok" required min="0">
+                    </div>
+                    <div class="form-group">
+                        <label for="stok_minimum">Stok Minimum</label>
+                        <input type="number" id="stok_minimum" name="stok_minimum" required min="0">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="tanggal_expired">Tanggal Expired</label>
+                        <input type="date" id="tanggal_expired" name="tanggal_expired">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="deskripsi">Deskripsi</label>
+                    <textarea id="deskripsi" name="deskripsi" rows="3"></textarea>
+                </div>
+
+                <div class="crud-modal-footer">
+                    <button type="button" onclick="closeAddModal()" class="btn btn-secondary">Batal</button>
+                    <button type="submit" class="btn btn-primary">Tambah barang</button>
+                </div>
+            </form>
+        </div>
+    </dialog>
+
     <!-- Edit Modal -->
-    <div id="editModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000;">
-        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 30px; border-radius: 10px; width: 90%; max-width: 600px; max-height: 90%; overflow-y: auto;">
+    <dialog id="editModal" class="crud-modal crud-modal-lg">
+        <div class="crud-modal-header">
             <h2>Edit barang</h2>
+            <button type="button" class="crud-modal-close" onclick="closeEditModal()" aria-label="Tutup">&times;</button>
+        </div>
+        <div class="crud-modal-body">
             <form method="POST" id="editForm">
                 <input type="hidden" name="action" value="update">
                 <input type="hidden" name="id" id="edit_id">
@@ -351,15 +385,24 @@ $kategori_stmt = $kategori->readAll();
                     <textarea id="edit_deskripsi" name="deskripsi" rows="3"></textarea>
                 </div>
 
-                <div style="display: flex; gap: 10px;">
-                    <button type="submit" class="btn btn-primary">Update</button>
+                <div class="crud-modal-footer">
                     <button type="button" onclick="closeEditModal()" class="btn btn-secondary">Batal</button>
+                    <button type="submit" class="btn btn-primary">Update</button>
                 </div>
             </form>
         </div>
-    </div>
+    </dialog>
 
     <script>
+        function openAddModal() {
+            document.getElementById('addForm').reset();
+            document.getElementById('addModal').showModal();
+        }
+
+        function closeAddModal() {
+            document.getElementById('addModal').close();
+        }
+
         function editbarang(data) {
             document.getElementById('edit_id').value = data.id;
             document.getElementById('edit_kode_barang').value = data.kode_barang;
@@ -371,13 +414,13 @@ $kategori_stmt = $kategori->readAll();
             document.getElementById('edit_diskon').value = data.diskon || 0;
             document.getElementById('edit_stok').value = data.stok;
             document.getElementById('edit_stok_minimum').value = data.stok_minimum;
-            document.getElementById('edit_tanggal_expired').value = data.tanggal_expired;
-            document.getElementById('edit_deskripsi').value = data.deskripsi;
-            document.getElementById('editModal').style.display = 'block';
+            document.getElementById('edit_tanggal_expired').value = data.tanggal_expired || '';
+            document.getElementById('edit_deskripsi').value = data.deskripsi || '';
+            document.getElementById('editModal').showModal();
         }
 
         function closeEditModal() {
-            document.getElementById('editModal').style.display = 'none';
+            document.getElementById('editModal').close();
         }
 
         function deletebarang(id) {
@@ -390,13 +433,6 @@ $kategori_stmt = $kategori->readAll();
                 `;
                 document.body.appendChild(form);
                 form.submit();
-            }
-        }
-
-        // Close modal when clicking outside
-        document.getElementById('editModal').onclick = function(e) {
-            if (e.target === this) {
-                closeEditModal();
             }
         }
     </script>

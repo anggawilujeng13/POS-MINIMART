@@ -1,7 +1,7 @@
 <?php
 // Dynamic CSS Generator based on Settings
-require_once dirname(__DIR__) . '/config/config.php';
-require_once dirname(__DIR__) . '/models/Pengaturan.php';
+require_once dirname(__DIR__, 2) . '/config/config.php';
+require_once dirname(__DIR__, 2) . '/models/Pengaturan.php';
 
 $database = new Database();
 $db = $database->getConnection();
@@ -24,9 +24,9 @@ function darkenColor($hex, $percent = 20) {
     $g = hexdec(substr($hex, 2, 2));
     $b = hexdec(substr($hex, 4, 2));
     
-    $r = max(0, min(255, $r - ($r * $percent / 100)));
-    $g = max(0, min(255, $g - ($g * $percent / 100)));
-    $b = max(0, min(255, $b - ($b * $percent / 100)));
+    $r = (int) round(max(0, min(255, $r - ($r * $percent / 100))));
+    $g = (int) round(max(0, min(255, $g - ($g * $percent / 100))));
+    $b = (int) round(max(0, min(255, $b - ($b * $percent / 100))));
     
     return '#' . str_pad(dechex($r), 2, '0', STR_PAD_LEFT) . 
            str_pad(dechex($g), 2, '0', STR_PAD_LEFT) . 
@@ -40,9 +40,9 @@ function lightenColor($hex, $percent = 20) {
     $g = hexdec(substr($hex, 2, 2));
     $b = hexdec(substr($hex, 4, 2));
     
-    $r = min(255, $r + (255 - $r) * $percent / 100);
-    $g = min(255, $g + (255 - $g) * $percent / 100);
-    $b = min(255, $b + (255 - $b) * $percent / 100);
+    $r = (int) round(min(255, $r + (255 - $r) * $percent / 100));
+    $g = (int) round(min(255, $g + (255 - $g) * $percent / 100));
+    $b = (int) round(min(255, $b + (255 - $b) * $percent / 100));
     
     return '#' . str_pad(dechex($r), 2, '0', STR_PAD_LEFT) . 
            str_pad(dechex($g), 2, '0', STR_PAD_LEFT) . 
@@ -195,5 +195,25 @@ textarea:focus {
 .product-card.selected {
     border-color: <?php echo $warna_success; ?>;
     background: <?php echo lightenColor($warna_success, 40); ?>;
+}
+
+/* Unified CRUD Modal (form wraps body + footer) */
+dialog.crud-modal > form {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+}
+
+dialog.crud-modal > form > .crud-modal-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding-bottom: 0;
+}
+
+dialog.crud-modal > form > .crud-modal-footer {
+    flex-shrink: 0;
+    padding: 18px 26px 22px;
 }
 
