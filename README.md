@@ -142,6 +142,20 @@ pos_apotek/
 - Export ke PDF (struk)
 - Real-time dashboard updates
 
+### 📱 Fleksibilitas Tampilan Mobile
+
+Perbaikan tampilan agar nyaman digunakan di perangkat mobile:
+
+- **Sidebar off-canvas** — menu samping tersembunyi di layar kecil dan dibuka lewat tombol toggle, lalu ditutup dengan tombol close, klik overlay, atau tombol `Esc`.
+- **Overlay & scroll lock** — latar gelap muncul saat sidebar terbuka dan scroll body dikunci agar konten tidak ikut bergeser.
+- **Top navigation adaptif** — padding dan ukuran judul disesuaikan, sementara detail info user disembunyikan pada layar kecil.
+- **Tabel responsif** — container tabel dapat di-scroll horizontal dengan dukungan momentum scrolling di perangkat sentuh, padding dan font diperkecil agar lebih ringkas.
+- **Grid dashboard & grafik** — grid kartu dan grafik otomatis menjadi satu kolom dengan tinggi grafik yang disesuaikan.
+- **Form & filter** — field form bertumpuk satu kolom dan filter mengisi lebar penuh pada layar kecil.
+- **Item pembelian** — layout baris item pembelian menyesuaikan dari beberapa kolom menjadi 1–2 kolom di layar sempit.
+- **Modal CRUD** — lebar modal mengikuti viewport, tinggi dibatasi, dan dapat ditutup dengan klik di luar area modal.
+- **Breakpoint** — dioptimalkan untuk `max-width: 768px` dan `max-width: 480px`.
+
 ## Cara Penggunaan
 
 ### 1. Login
